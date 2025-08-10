@@ -2,7 +2,15 @@
 .gradle
 
 # Ignore Gradle build output directory
-build
+build/
+*/build/
+**/build/
+
+# Ignore Gradle wrapper and generated files
+.gradle/
+bin/
+*/bin/
+**/bin/
 
 # Environment variables and secrets
 .env
@@ -14,6 +22,16 @@ build
 .idea/
 *.iml
 
+# Java compiled files
+*.class
+*.jar
+*.war
+*.ear
+
+# Logs
+*.log
+logs/
+
 # OS generated files
 .DS_Store
 .DS_Store?
@@ -22,3 +40,13 @@ build
 .Trashes
 ehthumbs.db
 Thumbs.db
+
+# Temporary files
+*.tmp
+*.temp
+*~
+
+# Generated template directories
+list/
+utilities/
+build-logic/

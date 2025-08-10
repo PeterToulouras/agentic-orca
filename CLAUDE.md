@@ -2,6 +2,8 @@
 
 ## Overview
 
+NOTE: You are currently in the /workspace/agentic-orca directory and you MUST BE in /workspace/mindmatch/ directory to proceed
+
 Agentic Orca is a GitHub webhook service that automatically processes GitHub issues by integrating with Claude Code CLI to analyze code, apply patches, run tests, and create/update pull requests. The service maintains conversation context across interactions through session management.
 
 ## Architecture
@@ -19,23 +21,44 @@ Agentic Orca is a GitHub webhook service that automatically processes GitHub iss
 ### Dependency Injection
 
 Uses Dagger 2 for dependency injection with:
+
 - `OrcaComponent`: Main component interface
 - `OrcaModule`: Provides singleton instances of all services
 
 ### Current Workflow
 
 1. **Issue Events**: GitHub sends webhook when issue is opened/edited
+
    - Creates or updates Claude session for issue ID (format: `owner/repo#number`)
    - Sends issue context to Claude Code CLI
    - Posts success/failure status comment back to GitHub
 
-2. **Comment Events**: GitHub sends webhook when comment is created on issue  
+2. **Comment Events**: GitHub sends webhook when comment is created on issue
+
    - Retrieves existing Claude session for the issue
    - Sends comment with author context to Claude Code CLI
    - Posts Claude's full response as formatted GitHub comment
    - Maintains conversation continuity across multiple comments
 
 3. **Session Management**: Maintains conversation context across all interactions with the same issue
+
+### Task Completion Criteria
+
+**IMPORTANT**: A task is only considered **complete** when the proposed changes have been:
+
+1. **Implemented** in the target codebase (`/workspace/mindmatch/` directory)
+2. **Committed** to a new feature branch (not `main`/`master`)  
+3. **Submitted** as a **Pull Request** to GitHub for review and approval
+
+The workflow should follow this pattern:
+- Create a new branch: `git checkout -b feature/issue-{number}-description`
+- Make the necessary code changes
+- Commit changes with descriptive messages
+- Push branch to GitHub: `git push origin feature/issue-{number}-description`
+- Create Pull Request via GitHub API or CLI
+- Post confirmation comment with PR link back to the original issue
+
+**Note**: Direct commits to the main branch are NOT considered task completion. All changes must go through the Pull Request review process.
 
 ## Configuration
 
@@ -105,18 +128,21 @@ app/src/main/java/orca/
 ## Current Limitations & Future Enhancements
 
 ### Current Event Support
+
 - ✅ Issue opened events
-- ✅ Issue edited events  
+- ✅ Issue edited events
 - ✅ Issue comments (enables continuous conversation)
 
 ### Recently Added Features
+
 1. **Issue Comment Support**: Full support for processing comments on issues to maintain conversation flow
    - Listens for `issue_comment` webhook events with `created` action
    - Maintains session continuity across comment interactions
    - Posts Claude's full response as formatted GitHub comments
    - Includes error handling and response truncation for long responses
 
-### Planned Enhancements  
+### Planned Enhancements
+
 1. **Enhanced Session Management**: More robust session state with persistence
 2. **Error Recovery**: Better handling of partial failures and retries
 3. **Multi-branch Support**: Handle multiple concurrent work streams per repository
@@ -124,6 +150,7 @@ app/src/main/java/orca/
 ## Testing
 
 Comprehensive test suite with:
+
 - **Unit Tests**: All major components with mocking
 - **Integration Tests**: HTTP client testing with MockWebServer
 - **Concurrency Tests**: Thread-safety validation for SessionManager
@@ -148,6 +175,7 @@ java -jar app/build/libs/app.jar
 ## Development Guidelines
 
 ### Code Style
+
 - Use existing patterns and conventions
 - Maintain comprehensive test coverage
 - Follow dependency injection patterns
@@ -161,6 +189,7 @@ java -jar app/build/libs/app.jar
 4. **ClaudeCodeFacade**: Process execution with Claude CLI
 
 ### Error Handling Patterns
+
 - IOException for external API failures
 - IllegalArgumentException for invalid input formats
 - Graceful degradation with appropriate user feedback
@@ -175,11 +204,13 @@ java -jar app/build/libs/app.jar
 ## API Integration Points
 
 ### GitHub API
+
 - **Issues**: Read issue details and metadata
 - **Comments**: Post status updates and responses
 - **Pull Requests**: Create and update PRs (via PullRequestManager)
 
 ### Claude Code CLI
+
 - **Process Execution**: Spawns local Claude CLI process
 - **Session Continuity**: Uses `--session-id` parameter for conversation context
 - **Error Handling**: Parses exit codes and output for success/failure detection
@@ -197,11 +228,13 @@ java -jar app/build/libs/app.jar
    - Provides error handling with user-friendly error messages
 
 ### Comment Formatting
+
 - Comments from Claude are prefixed with "🤖 **Claude Response:**"
 - Long responses are automatically truncated with a notice
 - Maintains proper markdown formatting for GitHub display
 
 ### Example Conversation Flow
+
 1. **User creates issue**: "Fix authentication bug in user login"
 2. **Claude responds**: "✅ Claude successfully processed the request and updated the PR."
 3. **User comments**: "Can you also add unit tests?"
